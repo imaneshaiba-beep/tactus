@@ -132,7 +132,7 @@
     const base = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${SETTINGS.MEDIAPIPE_VERSION}`;
     const { FilesetResolver, HandLandmarker } = await import(`${base}/vision_bundle.mjs`);
     const fileset = await FilesetResolver.forVisionTasks(`${base}/wasm`);
-    const make = (delegate) => HandLandmarker.createFromOptions(fileset, {
+    const make = H._make = (delegate) => HandLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: SETTINGS.MODEL_URL, delegate },
       runningMode: 'VIDEO',
       numHands: 2,
@@ -140,7 +140,8 @@
       minHandPresenceConfidence: SETTINGS.MIN_PRESENCE,
       minTrackingConfidence: SETTINGS.MIN_TRACKING,
     });
-    try { return await make('GPU'); } catch (e) { return await make('CPU'); }
+    try { H._delegate = 'GPU'; return await make('GPU'); }
+    catch (e) { H._delegate = 'CPU'; return await make('CPU'); }
   }
 
   H.start = async function (onStatus) {
@@ -151,6 +152,10 @@
     stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false });
     const v = document.createElement('video');
     v.muted = true; v.playsInline = true; v.autoplay = true;
+    v.setAttribute('playsinline', '');   // iOS : sinon la vidéo veut s'ouvrir en plein écran
+    // iOS Safari ne décode pas toujours une vidéo hors de la page : on la garde dans le DOM, invisible
+    v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    document.body.appendChild(v);
     v.srcObject = stream;
     await v.play().catch(() => {});
     H.video = v;
@@ -171,7 +176,7 @@
     cancelAnimationFrame(raf);
     if (stream) stream.getTracks().forEach((t) => t.stop());
     stream = null;
-    if (H.video) H.video.srcObject = null;
+    if (H.video) { H.video.srcObject = null; H.video.remove(); }
     H.hands = [];
     tracks.forEach(dropTrack); tracks = [];
   };
@@ -322,7 +327,9 @@
     if (v.readyState < 2 || v.currentTime === lastVideoTime) return;
     lastVideoTime = v.currentTime;
     const now = performance.now();
-    const res = landmarker.detectForVideo(v, now);
+    let res;
+    try { res = landmarker.detectForVideo(v, now); }
+    catch (err) { gpuFailed(err); return; }
     const W = innerWidth, Ht = innerHeight;
     const aspect = v.videoWidth && v.videoHeight ? v.videoWidth / v.videoHeight : 4 / 3;
     const lms = res.landmarks || [];
@@ -358,6 +365,22 @@
       });
     }
     H.hands = out;
+  }
+
+  // Certains téléphones acceptent le mode GPU mais échouent à la détection : on bascule une fois sur le CPU.
+  let switching = false;
+  async function gpuFailed(err) {
+    H.running = false;
+    cancelAnimationFrame(raf);
+    if (H._delegate !== 'GPU' || switching) { console.warn('[hands]', err); return; }
+    switching = true;
+    try {
+      if (landmarker.close) landmarker.close();
+      H._delegate = 'CPU';
+      landmarker = await H._make('CPU');
+      if (stream) { H.running = true; lastVideoTime = -1; loop(); }
+    } catch (e) { console.warn('[hands]', e); }
+    switching = false;
   }
 
   H.CONNECTIONS = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];

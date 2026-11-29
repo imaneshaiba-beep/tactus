@@ -116,6 +116,8 @@
   /* ---------- initialisation (doit suivre un geste de l'utilisateur) ---------- */
   SE.init = function () {
     if (ctx) { SE.resume(); return; }
+    // iPhone : sans ça, le son est coupé quand le bouton silencieux est activé (Safari 17+)
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* ancien Safari */ }
     const AC = window.AudioContext || window.webkitAudioContext;
     try { ctx = new AC({ latencyHint: 'interactive' }); }
     catch (e) { ctx = new AC(); }   // anciens navigateurs : pas d'options

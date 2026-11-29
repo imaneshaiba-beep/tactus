@@ -680,7 +680,9 @@
         handLabel.textContent = 'Main';
         status(err && err.name === 'NotAllowedError'
           ? 'Caméra refusée : autorise-la dans la barre d\'adresse.'
-          : 'Caméra ou modèle indisponible (connexion internet nécessaire).');
+          : err && err.message === 'camera-unavailable'
+            ? 'Ce navigateur bloque la caméra : ouvre la page dans Safari ou Chrome.'   // navigateur intégré (Instagram, QR code…)
+            : 'Caméra ou modèle indisponible (connexion internet nécessaire).');
         return;
       }
       hand.on = true;
@@ -1339,7 +1341,12 @@
   // un « arbre » de cordes inclinées en zigzag : les gouttes ricochent de l'une à l'autre
   function demo() {
     const notes = [50, 54, 57, 59, 62, 64, 66, 69];     // Ré pentatonique, du grave (en bas) à l'aigu (en haut)
-    const top = H * 0.2, bottom = H * 0.8;
+    let top = H * 0.2, bottom = H * 0.8;
+    if (W <= 760 && H > W) {   // téléphone : les cordes de départ restent entre la note (en haut) et le statut (en bas)
+      const tilt = (Math.sin(0.2) * midiToLength(notes[0])) / 2 + 20;   // les cordes sont penchées : marge = leur demi-hauteur
+      top = Math.max(top, $('.now').getBoundingClientRect().bottom + tilt);
+      bottom = Math.min(bottom, $('.guide').getBoundingClientRect().top - tilt);
+    }
     const gap = (bottom - top) / (notes.length - 1);
     notes.forEach((m, i) => {
       const L = midiToLength(m);
@@ -1429,7 +1436,9 @@
     status('Trace une ligne pour tendre une corde.');
     setTimeout(() => { if (!rainOn) setRain(true); }, 2600);
     setTimeout(checkSound, 800);
-    if (HANDS) setHand(true);   // la caméra démarre seule ; refusée → on joue à la souris / au doigt
+    // ordinateur : la caméra démarre seule ; refusée → on joue à la souris.
+    // téléphone : on joue au doigt, la caméra attend le bouton « Main » (pas de demande d'accès ni de 10 Mo de modèle d'office)
+    if (HANDS && !matchMedia('(pointer: coarse)').matches) setHand(true);
   }
   $('.intro').addEventListener('click', start);
 })();

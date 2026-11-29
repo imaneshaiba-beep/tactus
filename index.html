@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0a">
   <title>Tactus — Résonance I · Shaiba Imane</title>
   <meta name="author" content="Shaiba Imane">
   <meta name="description" content="Tactus, le toucher : un instrument qu'on joue dans l'air : pincez le vide, une corde se tend. Synthèse en direct avec la Web Audio API, vision par ordinateur dans le navigateur.">
@@ -25,7 +26,10 @@
       --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
       --ease: cubic-bezier(.16, 1, .3, 1);
       --gutter: clamp(16px, 3.2vw, 48px);
-      --bottom: clamp(20px, 4vh, 40px);
+      --bottom: max(clamp(20px, 4vh, 40px), env(safe-area-inset-bottom, 0px));
+      --top: max(26px, env(safe-area-inset-top, 0px));          /* encoche des téléphones */
+      --left: max(var(--gutter), env(safe-area-inset-left, 0px));
+      --right: max(var(--gutter), env(safe-area-inset-right, 0px));
       --lvl: 0;                  /* niveau sonore, piloté par l'analyseur */
     }
     *, *::before, *::after { box-sizing: border-box; }
@@ -38,7 +42,7 @@
       -webkit-user-select: none; user-select: none;      /* borne d'exposition : pas de sélection de texte */
       -webkit-tap-highlight-color: transparent;
     }
-    button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; }
+    button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; padding: 0; touch-action: manipulation; }
     :focus-visible { outline: 1.5px solid var(--ink); outline-offset: 4px; }
 
     /* grain très fin : une matière sur la lumière */
@@ -62,7 +66,7 @@
       position: fixed; inset: 0; z-index: 0;
       display: grid; place-content: center; text-align: center;
       font-family: var(--display); font-weight: 300;
-      font-size: clamp(80px, 14vw, 300px); line-height: .9; letter-spacing: -.045em;
+      font-size: clamp(40px, 14vw, 300px); line-height: .9;   /* min bas : « Fais vibrer » tient sur un téléphone */ letter-spacing: -.045em;
       color: var(--ghost);
       transform: scale(calc(1 + var(--lvl) * .03));
       pointer-events: none;
@@ -128,7 +132,7 @@
     .enter .badge { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 16s linear infinite; }
     .enter .badge text { font-family: var(--sans); font-weight: 600; font-size: 15px; letter-spacing: .04em; text-transform: uppercase; fill: var(--ink); }
     .enter .star { position: absolute; inset: 33%; width: 34%; height: 34%; transition: transform .8s var(--ease); }
-    .intro:hover .enter .star { transform: rotate(45deg) scale(1.08); }
+    @media (hover: hover) { .intro:hover .enter .star { transform: rotate(45deg) scale(1.08); } }
 
     /* ---------- chargement (même écran dans Tactus et Auditus) ---------- */
     .loader {
@@ -188,7 +192,7 @@
       content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1.5px; background: currentColor;
       transform: scaleX(0); transform-origin: right; transition: transform .45s var(--ease);
     }
-    .text-btn:hover::after { transform: scaleX(1); transform-origin: left; }
+    @media (hover: hover) { .text-btn:hover::after { transform: scaleX(1); transform-origin: left; } }
     .text-btn .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: none; }
     body.rec-on .rec-btn .dot { display: block; background: var(--rec); animation: blink 1.4s infinite; }
     body.voice-on .voice-btn .dot, body.rain-on .rain-btn .dot { display: block; }
@@ -203,9 +207,8 @@
       font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .01em;
       transition: transform .4s var(--ease);
     }
-    .pill:hover { transform: translateX(2px); }
     .pill .arrow { transition: transform .4s var(--ease); }
-    .pill:hover .arrow { transform: translateX(3px); }
+    @media (hover: hover) { .pill:hover { transform: translateX(2px); } .pill:hover .arrow { transform: translateX(3px); } }
     body:not(.hand-on) .hand-btn { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 
     /* ---------- alerte : le navigateur bloque le son ---------- */
@@ -232,8 +235,7 @@
     .scale-nav .name { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: -.01em; line-height: 1; min-width: 5.4em; text-align: center; display: inline-block; transition: opacity .25s, transform .5s var(--ease); }
     .scale-nav .name.is-out { opacity: 0; transform: translateY(8px); }
     .scale-nav button { font-size: 16px; font-weight: 600; padding: 4px; transition: transform .4s var(--ease); }
-    .scale-nav .prev:hover { transform: translateX(-3px); }
-    .scale-nav .next:hover { transform: translateX(3px); }
+    @media (hover: hover) { .scale-nav .prev:hover { transform: translateX(-3px); } .scale-nav .next:hover { transform: translateX(3px); } }
 
     /* ---------- note en cours (bas droite) ---------- */
     .now {
@@ -550,16 +552,48 @@
     dialog.deck { --accent: var(--ink); --accent-solid: #f2f2f0; --em: var(--ink-muted); --notes-bg: #141414; --code-bg: rgb(255 255 255 / .08); }   /* Tactus : noir et blanc */
 
     @media (max-width: 900px) { .mark span, .clear-btn, .rec-btn { display: none; } }
+    /* ---------- téléphone (portrait) ---------- */
     @media (max-width: 760px) {
-      header { padding-top: 18px; }
-      .header-right { gap: 14px; }
+      header { padding: max(16px, env(safe-area-inset-top, 0px)) var(--right) 0 var(--left); }
+      .header-right { gap: 18px; }
+      .text-btn::before, .scale-nav button::before { content: ""; position: absolute; inset: -12px; }   /* zone de toucher ≥ 44 px */
+      .scale-nav button { position: relative; }
+      .pill { min-height: 40px; padding: 9px 14px 9px 16px; }
+
       .guide .hint { display: none; }
-      .guide { bottom: 76px; }
-      .scale-nav .name { font-size: 26px; }
-      .now { top: 64px; bottom: auto; }
-      .now-note { font-size: 48px; }
-      .cam { width: 104px; height: 78px; bottom: var(--bottom); }
-      .intro-bottom { flex-direction: column; align-items: flex-start; }
+      .guide { left: var(--left); right: var(--right); width: auto; bottom: calc(var(--bottom) + 52px); text-align: center; }
+      .scale-nav { bottom: var(--bottom); gap: 14px; }
+      .scale-nav .name { font-size: 24px; }
+      .scale-nav button { font-size: 18px; padding: 8px; }
+
+      .now { top: calc(max(16px, env(safe-area-inset-top, 0px)) + 52px); right: var(--right); bottom: auto; }
+      .now-note { font-size: 44px; }
+      /* vignette caméra : en haut à gauche, face à la note (elle recouvrait les flèches des gammes) */
+      .cam { width: 84px; height: 112px; left: var(--left); right: auto; bottom: auto; top: calc(max(16px, env(safe-area-inset-top, 0px)) + 56px); }
+      /* alerte son : au-dessus du statut, plus sur la note */
+      .sound-alert { top: auto; bottom: calc(var(--bottom) + 96px); width: max-content; text-align: center; font-size: 11px; }
+
+      .intro { padding: max(20px, env(safe-area-inset-top, 0px)) var(--right) var(--bottom) var(--left); }
+      .intro-top .star { width: 36px; height: 36px; }
+      .intro-top span { font-size: 11px; text-align: right; max-width: 22ch; }
+      .intro-bottom { flex-direction: column; align-items: flex-start; gap: 24px; }
+      .intro-bottom p { font-size: 15px; }
+      .enter { width: 132px; align-self: center; }
+      .loader > .star { top: max(20px, env(safe-area-inset-top, 0px)); }
+    }
+
+    /* ---------- téléphone couché ---------- */
+    @media (max-height: 520px) and (orientation: landscape) {
+      header { padding-top: max(14px, env(safe-area-inset-top, 0px)); }
+      .guide .hint { display: none; }
+      .now { top: 56px; bottom: auto; }
+      .now-note { font-size: 40px; }
+      .cam { width: 112px; height: 84px; bottom: var(--bottom); }
+      .intro { padding-top: 16px; }
+      .intro-title { font-size: clamp(64px, 22vh, 140px); }
+      .intro-bottom p { font-size: 13px; max-width: 52ch; }
+      .enter { width: 104px; }
+      .sound-alert { top: 64px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
@@ -646,11 +680,11 @@
 
   <!-- Scripts classiques (pas de type="module") : la page marche aussi en double-cliquant le fichier.
        Seule librairie : MediaPipe (main), chargée depuis le CDN quand la caméra démarre. -->
-  <!-- ?v=3 : numéro de version. On l'augmente (v=3, v=4…) après chaque modification d'un script : le navigateur télécharge alors la nouvelle version au lieu de garder l'ancienne en cache. -->
-  <script src="js/loader.js?v=3" defer></script>
-  <script src="js/sound.js?v=3" defer></script>
-  <script src="js/hands.js?v=3" defer></script>
-  <script src="js/stage.js?v=3" defer></script>
-  <script src="js/liquid.js?v=3" defer></script>
+  <!-- ?v=6 : numéro de version. On l'augmente (v=3, v=4…) après chaque modification d'un script : le navigateur télécharge alors la nouvelle version au lieu de garder l'ancienne en cache. -->
+  <script src="js/loader.js?v=6" defer></script>
+  <script src="js/sound.js?v=6" defer></script>
+  <script src="js/hands.js?v=6" defer></script>
+  <script src="js/stage.js?v=6" defer></script>
+  <script src="js/liquid.js?v=6" defer></script>
 </body>
 </html>
