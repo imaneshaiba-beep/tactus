@@ -1,0 +1,2 @@
+# Never deploy local environment files
+.env*
